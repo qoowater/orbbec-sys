@@ -1,0 +1,3 @@
+[submodule "src/OrbbecSDK"]
+	path = src/OrbbecSDK
+	url = https://github.com/orbbec/OrbbecSDK.git
