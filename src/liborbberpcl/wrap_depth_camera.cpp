@@ -36,12 +36,10 @@ int camera_get_pcl(depth_camera_t *m, s_pcl_frame *frame)
         return -1;
 
     obj = static_cast<DepthCamera *>(m->obj);
-    std::vector<s_pcl_mm> data = obj->get_pcl();
+    int count = obj->read_pcl(frame);
 
-    frame->len = data.size();
-    std::copy(data.begin(), data.end(), frame->payload);
     // printf("<< camera_get_pcl %d\n", frame->len);
-    return data.size();
+    return count;
 }
 s_pcl_frame *frame_buf_create(int size)
 {

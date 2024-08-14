@@ -10,7 +10,7 @@
 #define ENABLE_CALLBACK
 #define CAMERA_WIDTH 320
 #define FRAME_RATE 15
-
+#define MAX_SIZE (640 * 480)
 class DepthCamera::Impl
 {
   friend DepthCamera;
@@ -18,6 +18,8 @@ class DepthCamera::Impl
 public:
   Impl(void)
   {
+    m_pcl_read.reserve(MAX_SIZE);
+    m_pcl_write.reserve(MAX_SIZE);
     init();
     turn_on();
   };
@@ -46,8 +48,7 @@ public:
   // void initialization(void) override;
 
 protected:
-  std::vector<s_pcl_mm> to_point_cloud(std::shared_ptr<ob::Frame> frame,
-                                       bool is_dump = false);
+  void to_point_cloud(std::shared_ptr<ob::Frame> frame);
 
 private:
   void init(void);
@@ -70,55 +71,63 @@ private:
 
   uint16_t m_width{0};
   uint16_t m_height{0};
+
+protected:
+  std::mutex m_mutex_swap_buf;
+  uint16_t m_pcl_num{0};
+  std::vector<s_pcl_mm>
+      m_pcl_read;
+  std::vector<s_pcl_mm> m_pcl_write;
 };
 
 DepthCamera::DepthCamera() : impl(new class DepthCamera::Impl) {}
-std::vector<s_pcl_mm> DepthCamera::get_pcl()
+int DepthCamera::read_pcl(s_pcl_frame *frame)
 {
-  return impl->m_pcl;
+  {
+    std::lock_guard<std::mutex> lock{impl->m_mutex_swap_buf};
+    if (impl->m_pcl_num > 0)
+    {
+      std::copy(impl->m_pcl_read.begin(), impl->m_pcl_read.begin() + impl->m_pcl_num, frame->payload);
+    }
+    frame->len = impl->m_pcl_num;
+    return impl->m_pcl_num;
+  }
 }
-std::vector<s_pcl_mm>
-DepthCamera::Impl::to_point_cloud(std::shared_ptr<ob::Frame> frame, bool is_dump)
+void DepthCamera::Impl::to_point_cloud(std::shared_ptr<ob::Frame> frame)
 {
-  // static ali_util::DataRecorder data_recorder(false);
-
   int pointsSize = frame->dataSize() / sizeof(OBPoint);
+  if (pointsSize > MAX_SIZE)
+  {
+    std::cout << "buf can't fit" << std::endl;
+    return;
+  }
   OBPoint *point = (OBPoint *)frame->data();
-  std::vector<s_pcl_mm> pcl;
-  pcl.reserve(pointsSize);
-  std::stringstream s_x;
-  s_x << "x ";
-  std::stringstream s_y;
-  s_y << "y ";
-  std::stringstream s_z;
-  s_z << "z ";
+
   s_pcl_mm p;
+  uint16_t pcl_num = 0;
   for (int i = 0; i < pointsSize; i++)
   {
+    if (point->z < 1 && point->x < 1 && point->y < 1)
+    {
+      point++;
+      continue;
+    }
+
     p.x = (int16_t)point->z;
     p.y = (int16_t)point->x * -1;
     p.z = (int16_t)point->y * -1;
-    point++;
 
-    if (abs(p.x) < 1 && abs(p.y) < 1 && abs(p.z) < 1)
-      continue;
-    pcl.push_back(p);
-    if (is_dump)
-    {
-      s_x << p.x / 1000.0 << " ";
-      s_y << p.y / 1000.0 << " ";
-      s_z << p.z / 1000.0 << " ";
-    }
+    m_pcl_write[pcl_num++] = p;
   }
-  // /* if (is_dump) {
-  //    if (data_recorder.is_working() == false)
-  //      data_recorder.open(m_path);
-  //    data_recorder.write(s_x);
-  //    data_recorder.write(s_y);
-  //    data_recorder.write(s_z);
-  //  }*/
-  // std::cout << "to_point_cloud " << pcl.size() << "/" << pointsSize << std::endl;
-  return pcl;
+
+  {
+    std::lock_guard<std::mutex> lock{m_mutex_swap_buf};
+    m_pcl_write.swap(m_pcl_read);
+    m_pcl_num = pcl_num;
+  }
+
+  // std::cout
+  //     << "to_point_cloud " << pcl_num << "/" << pointsSize << std::endl;
 }
 
 void DepthCamera::Impl::init(void)
@@ -221,7 +230,7 @@ void DepthCamera::Impl::run(void)
         m_height = depth_frame->height();
         pointCloud.setPositionDataScaled(depth_frame->getValueScale());
         std::shared_ptr<ob::Frame> frame = pointCloud.process(frame_set);
-        m_pcl = to_point_cloud(frame, m_debug);
+        to_point_cloud(frame);
       }
     }
     const double duration_ms = clock.toc();

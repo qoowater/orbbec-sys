@@ -9,7 +9,7 @@ class DepthCamera
 {
 public:
   DepthCamera();
-  std::vector<s_pcl_mm> get_pcl();
+  int read_pcl(s_pcl_frame *frame);
 
 private:
   class Impl;
