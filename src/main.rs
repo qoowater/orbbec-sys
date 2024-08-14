@@ -38,11 +38,11 @@ fn main() {
                     payload[0].z
                 );
                 n += 1;
-                let ten_millis = time::Duration::from_millis(100);
-                thread::sleep(ten_millis);
             } else {
                 println!("no pcl data");
             }
+            let ten_millis = time::Duration::from_millis(100);
+            thread::sleep(ten_millis);
         }
 
         frame_buf_free(frame_buf);
