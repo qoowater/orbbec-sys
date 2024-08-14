@@ -8,18 +8,46 @@
 extern crate bindgen;
 extern crate cmake;
 
+use build_target;
 use cmake::Config;
 use std::env;
 use std::path::Path;
 use std::path::PathBuf;
 fn main() {
     let dir = env::var("CARGO_MANIFEST_DIR").unwrap();
-    println!(
-        "cargo:rustc-link-search=native={}",
-        Path::new(&dir)
-            .join("src/OrbbecSDK/lib/linux_x64/")
-            .display()
-    );
+    // panic!(
+    //     "current build target: {:#?}",
+    //     build_target::target().unwrap()
+    // );
+
+    let arch = build_target::target_arch().unwrap();
+    match arch {
+        build_target::Arch::AARCH64 => println!(
+            "cargo:rustc-link-search=native={}",
+            Path::new(&dir).join("src/OrbbecSDK/lib/arm64/").display()
+        ),
+        build_target::Arch::ARM => println!(
+            "cargo:rustc-link-search=native={}",
+            Path::new(&dir).join("src/OrbbecSDK/lib/arm32/").display()
+        ),
+        build_target::Arch::X86_64 => println!(
+            "cargo:rustc-link-search=native={}",
+            Path::new(&dir)
+                .join("src/OrbbecSDK/lib/linux_x64/")
+                .display()
+        ),
+        build_target::Arch::X86 => println!(
+            "cargo:rustc-link-search=native={}",
+            Path::new(&dir)
+                .join("src/OrbbecSDK/lib/linux_x86/")
+                .display()
+        ),
+        _ => todo!(),
+    }
+    // println!(
+    //     "cargo:rustc-link-search=native={}",
+    //     Path::new(&dir).join("src/OrbbecSDK/lib/arm64/").display()
+    // );
 
     let dst = Config::new("src/liborbberpcl").build();
 

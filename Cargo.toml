@@ -11,6 +11,8 @@ build="build.rs"
 cxx = "1.0"
 ctrlc = "3.4"
 
+
 [build-dependencies]
 cmake = "0.1.31"
 bindgen = "0.65.1"
+build-target = "0.4.0"
