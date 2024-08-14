@@ -3,20 +3,17 @@
 cmake_minimum_required(VERSION 3.1.15)
 project(orbberpcl)
 
+#include(${CMAKE_SOURCE_DIR}/cmake/spdlog.cmake)
+
 # find Orbbec SDK
 set(OrbbecSDK_DIR "../OrbbecSDK")
 find_package(OrbbecSDK REQUIRED)
 
-add_library(${PROJECT_NAME} STATIC wrap_depth_camera.cpp depth_camera.cpp )
+add_library(${PROJECT_NAME} STATIC wrap_depth_camera.cpp depth_camera.cpp  )
+target_link_libraries(${PROJECT_NAME} PUBLIC OrbbecSDK::OrbbecSDK  )
 
-
-# add_executable(test_depth_camera test_depth_camera.cpp)
-# target_link_libraries(test_depth_camera ${PROJECT_NAME} OrbbecSDK::OrbbecSDK )
-
-
-target_link_libraries(${PROJECT_NAME}
-  OrbbecSDK::OrbbecSDK
-  )
+add_executable(test_depth_camera test_depth_camera.cpp)
+target_link_libraries(test_depth_camera OrbbecSDK::OrbbecSDK  ${PROJECT_NAME}  )
 
 
 target_include_directories(${PROJECT_NAME} PUBLIC
@@ -32,9 +29,3 @@ install(TARGETS ${PROJECT_NAME}
   LIBRARY DESTINATION lib
   ARCHIVE DESTINATION lib
   )
-
-
-  INSTALL (
-    DIRECTORY ${CMAKE_SOURCE_DIR}/include/
-    DESTINATION cxxbridge/include
-    FILES_MATCHING PATTERN "*.h*")

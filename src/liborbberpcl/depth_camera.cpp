@@ -1,7 +1,11 @@
 #include "depth_camera.hpp"
 #include "libobsensor/ObSensor.hpp"
-#include <sstream>
 #include "tictoc.h"
+#include <sstream>
+// #include <spdlog/spdlog.h>
+// #include <spdlog/sinks/dist_sink.h>
+// #include <spdlog/sinks/rotating_file_sink.h>
+// #include <spdlog/sinks/stdout_sinks.h>
 
 #define ENABLE_CALLBACK
 #define CAMERA_WIDTH 320
@@ -12,7 +16,11 @@ class DepthCamera::Impl
   friend DepthCamera;
 
 public:
-  Impl(void) { init(); };
+  Impl(void)
+  {
+    init();
+    turn_on();
+  };
   virtual ~Impl(void)
   {
     turn_off();
@@ -109,13 +117,13 @@ DepthCamera::Impl::to_point_cloud(std::shared_ptr<ob::Frame> frame, bool is_dump
   //    data_recorder.write(s_y);
   //    data_recorder.write(s_z);
   //  }*/
-  // // SPDLOG_DEBUG("to_point_cloud {}/{}", pcl.size(), pointsSize);
+  // std::cout << "to_point_cloud " << pcl.size() << "/" << pointsSize << std::endl;
   return pcl;
 }
 
 void DepthCamera::Impl::init(void)
 {
-  // SPDLOG_DEBUG(">>init");
+  std::cout << ">>init" << std::endl;
   //  ob::Context::setLoggerSeverity(OB_LOG_SEVERITY_WARN);
   config = std::make_shared<ob::Config>();
   auto profiles = pipeline.getStreamProfileList(OB_SENSOR_DEPTH);
@@ -126,12 +134,12 @@ void DepthCamera::Impl::init(void)
   {
     config->enableStream(depthProfile);
   }
-  // SPDLOG_DEBUG("<<init");
+  std::cout << "<<init" << std::endl;
 }
 
 void DepthCamera::Impl::turn_on(void)
 {
-  // SPDLOG_DEBUG(">>turn_on");
+  std::cout << ">>turn_on" << std::endl;
 #ifdef ENABLE_CALLBACK
   ob::FrameSetCallback callback = [&](std::shared_ptr<ob::FrameSet> frameSet)
   {
@@ -151,12 +159,12 @@ void DepthCamera::Impl::turn_on(void)
   m_thread = std::make_unique<std::thread>(
       &DepthCamera::Impl::run, this);
   // m_thread->set_name("OrbbecDabai");
-  // SPDLOG_DEBUG("<<turn_on");
+  std::cout << "<<turn_on" << std::endl;
 }
 
 void DepthCamera::Impl::turn_off(void)
 {
-  // SPDLOG_DEBUG(">>turn_off");
+  std::cout << ">>turn_off" << std::endl;
   //  stop the pipeline
   pipeline.stop();
 
@@ -169,7 +177,7 @@ void DepthCamera::Impl::turn_off(void)
     }
     m_thread = nullptr;
   }
-  // SPDLOG_DEBUG("<<turn_off");
+  std::cout << "<<turn_off" << std::endl;
 }
 
 void DepthCamera::Impl::run(void)
@@ -219,8 +227,8 @@ void DepthCamera::Impl::run(void)
     const double duration_ms = clock.toc();
     if (duration_ms > 3000)
     {
-      // SPDLOG_DEBUG("depth_frame {}x{}: {:.1f} {}", m_width, m_height,
-      //              frame_count / duration_ms * 1000.0, m_queue.size());
+      std::cout << "depth_frame:" << m_width << "x" << m_height << "," << frame_count / duration_ms * 1000.0 << "," << m_queue.size() << std::endl;
+      ;
       frame_count = 0;
       clock.tic();
     }
