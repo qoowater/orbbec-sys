@@ -65,43 +65,43 @@ private:
 };
 
 DepthCamera::DepthCamera() : impl(new class DepthCamera::Impl) {}
-s_pcl_mm *DepthCamera::camera_get_pcl()
+std::vector<s_pcl_mm> DepthCamera::get_pcl()
 {
-  return nullptr;
+  return impl->m_pcl;
 }
 std::vector<s_pcl_mm>
 DepthCamera::Impl::to_point_cloud(std::shared_ptr<ob::Frame> frame, bool is_dump)
 {
   // static ali_util::DataRecorder data_recorder(false);
 
-  // int pointsSize = frame->dataSize() / sizeof(OBPoint);
-  // OBPoint *point = (OBPoint *)frame->data();
-  // std::vector<s_pcl_mm> pcl;
-  // pcl.reserve(pointsSize);
-  // std::stringstream s_x;
-  // s_x << "x ";
-  // std::stringstream s_y;
-  // s_y << "y ";
-  // std::stringstream s_z;
-  // s_z << "z ";
-  // s_pcl_mm p;
-  // for (int i = 0; i < pointsSize; i++)
-  // {
-  //   p.x = (int16_t)point->z;
-  //   p.y = (int16_t)point->x * -1;
-  //   p.z = (int16_t)point->y * -1;
-  //   point++;
+  int pointsSize = frame->dataSize() / sizeof(OBPoint);
+  OBPoint *point = (OBPoint *)frame->data();
+  std::vector<s_pcl_mm> pcl;
+  pcl.reserve(pointsSize);
+  std::stringstream s_x;
+  s_x << "x ";
+  std::stringstream s_y;
+  s_y << "y ";
+  std::stringstream s_z;
+  s_z << "z ";
+  s_pcl_mm p;
+  for (int i = 0; i < pointsSize; i++)
+  {
+    p.x = (int16_t)point->z;
+    p.y = (int16_t)point->x * -1;
+    p.z = (int16_t)point->y * -1;
+    point++;
 
-  //   if (abs(p.x) < 1 && abs(p.y) < 1 && abs(p.z) < 1)
-  //     continue;
-  //   pcl.push_back(p);
-  //   if (is_dump)
-  //   {
-  //     s_x << p.x / 1000.0 << " ";
-  //     s_y << p.y / 1000.0 << " ";
-  //     s_z << p.z / 1000.0 << " ";
-  //   }
-  // }
+    if (abs(p.x) < 1 && abs(p.y) < 1 && abs(p.z) < 1)
+      continue;
+    pcl.push_back(p);
+    if (is_dump)
+    {
+      s_x << p.x / 1000.0 << " ";
+      s_y << p.y / 1000.0 << " ";
+      s_z << p.z / 1000.0 << " ";
+    }
+  }
   // /* if (is_dump) {
   //    if (data_recorder.is_working() == false)
   //      data_recorder.open(m_path);
@@ -110,7 +110,7 @@ DepthCamera::Impl::to_point_cloud(std::shared_ptr<ob::Frame> frame, bool is_dump
   //    data_recorder.write(s_z);
   //  }*/
   // // SPDLOG_DEBUG("to_point_cloud {}/{}", pcl.size(), pointsSize);
-  // return pcl;
+  return pcl;
 }
 
 void DepthCamera::Impl::init(void)

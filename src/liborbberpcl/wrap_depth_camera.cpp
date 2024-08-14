@@ -27,13 +27,16 @@ void camera_destroy(depth_camera_t *c)
     free(c);
 }
 
-s_pcl_mm *camera_get_pcl(depth_camera_t *m)
+PCLFrame camera_get_pcl(depth_camera_t *m)
 {
     DepthCamera *obj;
-
+    PCLFrame frame;
+    frame.len = 0;
     if (m == NULL)
-        return NULL;
+        return frame;
 
     obj = static_cast<DepthCamera *>(m->obj);
-    return obj->camera_get_pcl();
+    std::vector<s_pcl_mm> data = obj->get_pcl();
+    frame.len = data.size();
+    return frame;
 }
