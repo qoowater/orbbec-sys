@@ -74,9 +74,10 @@ private:
 
 protected:
   std::mutex m_mutex_swap_buf;
-  uint16_t m_pcl_num{0};
-  std::vector<s_pcl_mm>
-      m_pcl_read;
+  uint32_t m_pcl_num{0};
+  uint16_t m_count{0};
+  uint64_t m_pcl_time{0};
+  std::vector<s_pcl_mm> m_pcl_read;
   std::vector<s_pcl_mm> m_pcl_write;
 };
 
@@ -90,6 +91,8 @@ int DepthCamera::read_pcl(s_pcl_frame *frame)
       std::copy(impl->m_pcl_read.begin(), impl->m_pcl_read.begin() + impl->m_pcl_num, frame->payload);
     }
     frame->len = impl->m_pcl_num;
+    frame->seq = impl->m_count;
+    frame->timestamp = impl->m_pcl_time;
     return impl->m_pcl_num;
   }
 }
@@ -102,9 +105,13 @@ void DepthCamera::Impl::to_point_cloud(std::shared_ptr<ob::Frame> frame)
     return;
   }
   OBPoint *point = (OBPoint *)frame->data();
+  const int64_t pcl_time =
+      std::chrono::duration_cast<std::chrono::milliseconds>(
+          std::chrono::system_clock::now().time_since_epoch())
+          .count();
 
   s_pcl_mm p;
-  uint16_t pcl_num = 0;
+  uint32_t pcl_num = 0;
   for (int i = 0; i < pointsSize; i++)
   {
     if (point->z < 1 && point->x < 1 && point->y < 1)
@@ -118,12 +125,14 @@ void DepthCamera::Impl::to_point_cloud(std::shared_ptr<ob::Frame> frame)
     p.z = (int16_t)point->y * -1;
 
     m_pcl_write[pcl_num++] = p;
+    point++;
   }
 
   {
     std::lock_guard<std::mutex> lock{m_mutex_swap_buf};
     m_pcl_write.swap(m_pcl_read);
     m_pcl_num = pcl_num;
+    m_pcl_time = (uint64_t)pcl_time;
   }
 
   // std::cout
@@ -201,7 +210,6 @@ void DepthCamera::Impl::run(void)
   pointCloud.setCameraParam(cameraParam);
   pointCloud.setCreatePointFormat(OB_FORMAT_POINT);
 
-  uint8_t frame_count = 0;
   TicToc clock;
   while (m_run)
   {
@@ -225,7 +233,7 @@ void DepthCamera::Impl::run(void)
       auto depth_frame = frame_set->depthFrame();
       if (depth_frame != nullptr)
       {
-        frame_count++;
+        m_count++;
         m_width = depth_frame->width();
         m_height = depth_frame->height();
         pointCloud.setPositionDataScaled(depth_frame->getValueScale());
@@ -236,9 +244,9 @@ void DepthCamera::Impl::run(void)
     const double duration_ms = clock.toc();
     if (duration_ms > 3000)
     {
-      std::cout << "depth_frame:" << m_width << "x" << m_height << "," << frame_count / duration_ms * 1000.0 << "," << m_queue.size() << std::endl;
-      ;
-      frame_count = 0;
+      std::cout << "depth_frame: " << m_width << "x" << m_height << ", "
+                << m_count / duration_ms * 1000.0 << ", queue " << m_queue.size() << std::endl;
+      m_count = 1;
       clock.tic();
     }
   }

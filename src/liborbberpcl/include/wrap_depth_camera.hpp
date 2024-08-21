@@ -17,7 +17,7 @@ extern "C"
 
     typedef struct
     {
-        time_t timestamp;
+        uint64_t timestamp;
         unsigned seq;
         size_t len;
         size_t max_len;
