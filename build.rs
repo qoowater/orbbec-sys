@@ -59,14 +59,42 @@ fn main() {
     // The bindgen::Builder is the main entry point
     // to bindgen, and lets you build up options for
     // the resulting bindings.
-    let bindings = bindgen::Builder::default()
+    let mut builder = bindgen::Builder::default()
         // The input header we would like to generate
         // bindings for.
         .header("src/liborbberpcl/include/wrap_depth_camera.hpp")
-        // .clang_args(&["-x", "c++", "-std=c++11", "-stdlib=libc++"])
         // Tell cargo to invalidate the built crate whenever any of the
         // included header files changed.
-        .parse_callbacks(Box::new(bindgen::CargoCallbacks))
+        .parse_callbacks(Box::new(bindgen::CargoCallbacks));
+
+    // Add target-specific clang arguments
+    match arch {
+        build_target::Arch::AARCH64 => {
+            builder = builder.clang_args(&[
+                "-x", "c++",
+                "-std=c++11",
+                "-I/usr/aarch64-linux-gnu/include/c++/9",
+                "-I/usr/aarch64-linux-gnu/include/c++/9/aarch64-linux-gnu",
+                "-I/usr/aarch64-linux-gnu/include",
+                "-I/usr/include/aarch64-linux-gnu",
+            ]);
+        },
+        build_target::Arch::ARM => {
+            builder = builder.clang_args(&[
+                "-x", "c++",
+                "-std=c++11",
+                "-I/usr/arm-linux-gnueabihf/include/c++/9",
+                "-I/usr/arm-linux-gnueabihf/include/c++/9/arm-linux-gnueabihf",
+                "-I/usr/arm-linux-gnueabihf/include",
+                "-I/usr/include/arm-linux-gnueabihf",
+            ]);
+        },
+        _ => {
+            builder = builder.clang_args(&["-x", "c++", "-std=c++11"]);
+        }
+    }
+
+    let bindings = builder
         // Finish the builder and generate the bindings.
         .generate()
         // Unwrap the Result and panic on failure.
