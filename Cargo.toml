@@ -1,5 +1,5 @@
 [package]
-name = "rust_orbbec_pcl"
+name = "orbbec-sys"
 version = "0.1.0"
 edition = "2021"
 
